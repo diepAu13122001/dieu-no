@@ -28,6 +28,7 @@ const stat = (label, value, detail) =>
 const forecastStat = (result) => {
   if (result.months === 0) return stat("Dự kiến hết nợ", "Đã hết nợ", "Không còn khoản nào.");
   if (!result.average) return stat("Dự kiến hết nợ", "Chưa tính được", "Cần ít nhất một khoản trả.");
+  if (result.shrinking) return stat("Dự kiến hết nợ", "Hơn 50 năm", "Mức trả trung bình quá thấp so với số nợ.");
   if (!result.months) return stat("Dự kiến hết nợ", "Chưa thể hết nợ", "Mức trả trung bình chưa đủ bù tiền lãi.");
   return stat("Dự kiến hết nợ", `Tháng ${monthText(result.endMonth)}`, `Còn khoảng ${result.months} tháng nếu giữ mức trả này.`);
 };

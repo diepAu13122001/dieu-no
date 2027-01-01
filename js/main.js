@@ -109,9 +109,9 @@ onAction("open-add", () => {
 // Giữ trang đang xem trên địa chỉ và đóng menu mobile sau khi chọn.
 $("#mainNav").addEventListener("shown.bs.tab", ({ target }) => {
   history.replaceState(null, "", target.dataset.bsTarget);
-  bootstrap.Offcanvas.getInstance("#sidebar")?.hide();
   scrollTo(0, 0);
 });
+$("#mainNav").addEventListener("click", () => bootstrap.Offcanvas.getInstance("#sidebar")?.hide());
 const startTab = [...document.querySelectorAll("#mainNav [data-bs-target]")].find(
   (button) => button.dataset.bsTarget === location.hash,
 );

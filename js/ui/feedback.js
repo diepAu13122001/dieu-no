@@ -30,13 +30,22 @@ export const confirmDelete = (message) =>
     bootstrap.Modal.getOrCreateInstance(element).show();
   });
 
-// Khóa nút trong lúc lưu để không gửi hai lần. Trả về true nếu thành công.
+// Khóa việc lưu, kể cả một lúc sau khi xong, để bấm đúp không tạo hai bản ghi. Trả về true nếu thành công.
+const DOUBLE_CLICK_MS = 600;
+let saving = false;
+
 export const runSaving = async (button, task, success) => {
+  if (saving) return false;
   if (!navigator.onLine) {
     toast("Bạn đang mất mạng, chưa lưu được.", "danger");
     return false;
   }
+  saving = true;
   const label = button?.innerHTML;
+  const unlock = () => {
+    saving = false;
+    if (button) Object.assign(button, { disabled: false, innerHTML: label });
+  };
   if (button) {
     button.disabled = true;
     button.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Đang lưu';
@@ -44,15 +53,12 @@ export const runSaving = async (button, task, success) => {
   try {
     await task();
     toast(success);
+    setTimeout(unlock, DOUBLE_CLICK_MS);
     return true;
   } catch (error) {
     toast(errorText(error), "danger");
+    unlock();
     return false;
-  } finally {
-    if (button) {
-      button.disabled = false;
-      button.innerHTML = label;
-    }
   }
 };
 

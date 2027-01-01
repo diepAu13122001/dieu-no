@@ -102,3 +102,22 @@ test("phát hiện trả thừa khi xóa khoản mượn hoặc hai người cù
   assert.equal(check([...txs, repay("2027-01-03", 400000)]), 400000);
   assert.equal(check([txs[0]]), undefined);
 });
+
+test("trả bù có lãi: số được đề xuất luôn lưu được", () => {
+  const sources = [card()];
+  const txs = [borrow("2027-01-01", 10000000), repay("2027-03-12", 10000000)];
+  const offered = repayItems(sources, txs, "2027-01-11", "2027-04-11").reduce((t, i) => t + i.amount, 0);
+  const excess = (amount) => newOverpayment({ sources, transactions: txs }, { sources, transactions: [...txs, repay("2027-01-11", amount)] }, "2027-04-11");
+  assert.ok(offered > 600000 && offered < 700000);
+  assert.equal(excess(offered), undefined);
+  assert.ok(excess(offered + 2));
+});
+
+test("sửa khoản trả giữ cách chia cũ giữa các nguồn", () => {
+  const item = (sourceId, amount) => ({ id: sourceId, sourceId, amount });
+  const items = [item("y", 3000000), item("x", 3000000)];
+  const original = [{ sourceId: "y", amount: 2000000 }, { sourceId: "x", amount: 3000000 }];
+  const split = (amount) => Object.fromEntries(allocate(items, new Set(["x", "y"]), amount, original).allocations.map((a) => [a.sourceId, a.amount]));
+  assert.deepEqual(split(5000000), { y: 2000000, x: 3000000 });
+  assert.deepEqual(split(5500000), { y: 2500000, x: 3000000 });
+});

@@ -1,7 +1,7 @@
 // Form trả nợ: tự chia tiền vào các khoản cấp thiết nhất, người dùng có thể tích hoặc bỏ tích.
 import { isIsoDate } from "../core/dates.js";
 import { sum } from "../core/debt.js";
-import { allocate, isExtra, repayItems, selectionFor, toggleItem } from "../core/repayment.js";
+import { allocate, extendSelection, isExtra, repayItems, selectionFor, toggleItem } from "../core/repayment.js";
 import { state, store } from "../state.js";
 import { onAction } from "../ui/actions.js";
 import { $, runSaving } from "../ui/feedback.js";
@@ -15,9 +15,16 @@ let editing = null;
 let items = [];
 let selected = new Set();
 let manual = false; // người dùng đã tự tích, không tự chọn lại nữa
-let changed = false; // khi sửa: chưa đổi gì thì giữ nguyên cách chia cũ
+let ticked = false; // khi sửa: người dùng đã đổi dấu tích
 
 const amount = () => parseMoney(form.elements.amount.value);
+// Ngày, số tiền và dấu tích vẫn như cũ thì giữ nguyên cách chia đã lưu.
+const isUnchanged = () =>
+  Boolean(editing) && !ticked && editing.amount === amount() && editing.date === form.elements.date.value;
+const plan = () => {
+  const result = allocate(items, selected, amount(), editing?.allocations);
+  return isUnchanged() ? { ...result, left: 0, allocations: editing.allocations } : result;
+};
 const selectedTotal = () => sum(items.filter((i) => selected.has(i.id)), (i) => i.amount);
 
 const itemRow = (item, used) =>
@@ -35,7 +42,7 @@ const itemRow = (item, used) =>
   </label>`;
 
 const summary = (left) => {
-  if (!items.length) return html`<div class="alert alert-success mb-0">Không còn khoản nợ nào tại ngày này.</div>`;
+  if (!items.length && !isUnchanged()) return html`<div class="alert alert-success mb-0">Không còn khoản nợ nào tại ngày này.</div>`;
   if (!amount()) return "";
   if (left > 0) {
     return html`<div class="alert alert-warning mb-0">Còn dư ${money(left)} chưa trừ vào đâu. Hãy tích thêm khoản hoặc giảm số tiền.</div>`;
@@ -44,7 +51,7 @@ const summary = (left) => {
 };
 
 const render = () => {
-  const result = allocate(items, selected, amount());
+  const result = plan();
   $("#repayItems").innerHTML = html`${items.map((item) => itemRow(item, result.byItem.get(item.id)))}`;
   $("#repaySummary").innerHTML = summary(result.left);
   const total = selectedTotal();
@@ -78,7 +85,7 @@ const selectionOf = (allocations) => {
 export const prepareRepayForm = ({ tx = null, selectedIds = null } = {}) => {
   editing = tx;
   manual = Boolean(tx || selectedIds);
-  changed = false;
+  ticked = false;
   selected = new Set(selectedIds || []);
   resetForm(form);
   form.elements.date.max = state.today;
@@ -96,24 +103,23 @@ export const openRepayForm = (options) => {
 };
 
 form.elements.amount.addEventListener("input", () => {
-  changed = true;
   if (!manual) selected = selectionFor(items, amount());
+  else if (editing && !ticked) selected = extendSelection(items, selectionOf(editing.allocations), amount());
   render();
 });
 form.elements.date.addEventListener("change", () => {
-  changed = true;
   loadItems();
 });
 $("#repayItems").addEventListener("change", ({ target }) => {
   manual = true;
-  changed = true;
+  ticked = true;
   selected = toggleItem(items, selected, target.dataset.item, target.checked);
   render();
   $(`[data-item="${CSS.escape(target.dataset.item)}"]`).focus();
 });
 onAction("use-selected-total", () => {
   manual = true;
-  changed = true;
+  ticked = true;
   form.elements.amount.value = moneyInputText(selectedTotal());
   render();
 });
@@ -121,9 +127,8 @@ onAction("use-selected-total", () => {
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!isValid(form)) return;
-  const keepOriginal = editing && !changed;
-  const { left, allocations } = allocate(items, selected, amount());
-  if (!keepOriginal && (left > 0 || !allocations.length)) {
+  const { left, allocations } = plan();
+  if (left > 0 || !allocations.length) {
     $("#repaySummary").scrollIntoView({ block: "center" });
     return;
   }
@@ -132,11 +137,11 @@ form.addEventListener("submit", async (event) => {
     date: form.elements.date.value,
     amount: amount(),
     note: form.elements.note.value.trim(),
-    allocations: keepOriginal ? editing.allocations : allocations,
+    allocations,
     createdAt: editing?.createdAt || Date.now(),
   };
   // Người kia có thể vừa lưu trong lúc form này đang mở.
-  if (!keepOriginal && causesOverpayment("transactions", editing?.id, data)) return loadItems();
+  if (causesOverpayment("transactions", editing?.id, data)) return loadItems();
   if (await runSaving(event.submitter, () => store.save("transactions", editing?.id, data), "Đã lưu khoản trả.")) {
     hideModal("#addForm");
   }

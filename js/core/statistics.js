@@ -33,7 +33,7 @@ export const averageRepayment = (sources, transactions, today) => {
 // Mô phỏng từng tháng: trả góp trước, rồi lãi, rồi gốc của nguồn lãi cao nhất.
 export const forecast = (states, sources, transactions, today) => {
   const { average, months: basis } = averageRepayment(sources, transactions, today);
-  const result = { average, basis, months: null, endMonth: null, interest: 0 };
+  const result = { average, basis, months: null, endMonth: null, interest: 0, shrinking: false };
   const fixed = states
     .filter((s) => isInstallment(s.source))
     .map((s) => ({ left: s.owed, period: s.source.periodAmount }));
@@ -45,6 +45,7 @@ export const forecast = (states, sources, transactions, today) => {
 
   if (remaining() < 1) return { ...result, months: 0, endMonth: monthOf(today) };
   if (average <= 0) return result;
+  const initial = remaining();
 
   for (let month = 1; month <= MAX_MONTHS; month++) {
     let budget = average;
@@ -66,5 +67,5 @@ export const forecast = (states, sources, transactions, today) => {
       return { ...result, months: month, endMonth: addMonthsToMonth(monthOf(today), month) };
     }
   }
-  return result;
+  return { ...result, shrinking: remaining() < initial };
 };

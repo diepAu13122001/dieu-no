@@ -1,6 +1,6 @@
 // Chọn khoản cần trả và chia một số tiền vào các khoản đó theo độ cấp thiết.
 import { addDays, endOfMonth } from "./dates.js";
-import { allStates, isInstallment, sum, yearlyRate } from "./debt.js";
+import { allStates, isInstallment, sourceState, sum, yearlyRate } from "./debt.js";
 
 const SOON_DAYS = 14;
 
@@ -28,13 +28,33 @@ export const pressingCharges = (states, today) =>
 export const dueThisMonth = (charges, today) =>
   sum(charges.filter((c) => c.dueDate <= endOfMonth(today)), (c) => c.remaining);
 
+// Số tiền lớn nhất trả được vào ngày này mà không làm các lần trả sau đó bị thừa.
+// Trả sớm còn làm giảm lãi về sau nên phải thử lại trên lịch sử thật thay vì chỉ so dư nợ.
+const maxPayable = ({ source, owed }, transactions, date, today) => {
+  const hasLater = transactions.some(
+    (tx) => tx.type === "repay" && tx.date > date && tx.allocations.some((a) => a.sourceId === source.id),
+  );
+  if (!hasLater) return owed;
+  const overpaidWith = (amount) => {
+    const trial = { id: "trial", type: "repay", date, amount, allocations: [{ sourceId: source.id, amount }] };
+    return sourceState(source, [...transactions, trial], today).overpaid;
+  };
+  const limit = sourceState(source, transactions, today).overpaid;
+  if (overpaidWith(owed) <= limit) return owed;
+  let low = 0;
+  let high = owed;
+  while (high - low > 1) {
+    const middle = Math.floor((low + high) / 2);
+    if (overpaidWith(middle) <= limit) low = middle;
+    else high = middle;
+  }
+  return low;
+};
+
 // Danh sách cho form trả nợ: các khoản đến hạn, rồi phần còn lại nếu muốn trả thêm.
 export const repayItems = (sources, transactions, date, today) => {
   const states = allStates(sources, transactions, date);
-  // Trả bù cho ngày cũ không được lấn vào phần mà các lần trả sau đó đã trả.
-  const laterDates = transactions.filter((tx) => tx.type === "repay" && tx.date > date).map((tx) => tx.date);
-  const snapshots = [states, ...[...new Set([...laterDates, today])].map((d) => allStates(sources, transactions, d))];
-  const room = new Map(states.map((s, i) => [s.source.id, Math.min(...snapshots.map((list) => list[i].owed))]));
+  const room = new Map(states.map((s) => [s.source.id, maxPayable(s, transactions, date, today)]));
 
   const take = (sourceId, amount) => {
     const taken = Math.min(amount, room.get(sourceId));
@@ -71,28 +91,37 @@ export const toggleItem = (items, selected, id, checked) => {
   return next;
 };
 
-// Tự tích thêm khoản trả trước khi số tiền lớn hơn các khoản đến hạn.
-export const selectionFor = (items, amount) => {
-  const selected = defaultSelection(items);
-  let covered = sum(items.filter((i) => selected.has(i.id)), (i) => i.amount);
-  for (const item of items.filter(isExtra)) {
+// Tự tích thêm theo thứ tự cấp thiết cho đến khi đủ chỗ cho số tiền.
+export const extendSelection = (items, selected, amount) => {
+  const next = new Set(selected);
+  let covered = sum(items.filter((i) => next.has(i.id)), (i) => i.amount);
+  for (const item of items.filter((i) => !next.has(i.id))) {
     if (covered >= amount) break;
-    selected.add(item.id);
+    next.add(item.id);
     covered += item.amount;
   }
-  return selected;
+  return next;
 };
+export const selectionFor = (items, amount) => extendSelection(items, defaultSelection(items), amount);
 
-export const allocate = (items, selected, amount) => {
+// original: cách chia cũ khi sửa một lần trả, được giữ lại trước khi chia phần còn lại.
+export const allocate = (items, selected, amount, original = []) => {
   let left = amount;
   const byItem = new Map();
   const bySource = new Map();
-  for (const item of items.filter((i) => selected.has(i.id))) {
-    const used = Math.min(left, item.amount);
-    left -= used;
-    byItem.set(item.id, used);
-    if (used > 0) bySource.set(item.sourceId, (bySource.get(item.sourceId) || 0) + used);
-  }
+  const spread = (limits) => {
+    for (const item of items.filter((i) => selected.has(i.id))) {
+      const limit = limits ? limits.get(item.sourceId) || 0 : Infinity;
+      const used = Math.min(left, item.amount - (byItem.get(item.id) || 0), limit);
+      if (used <= 0) continue;
+      left -= used;
+      limits?.set(item.sourceId, limit - used);
+      byItem.set(item.id, (byItem.get(item.id) || 0) + used);
+      bySource.set(item.sourceId, (bySource.get(item.sourceId) || 0) + used);
+    }
+  };
+  if (original.length) spread(new Map(original.map((a) => [a.sourceId, a.amount])));
+  spread();
   return {
     byItem,
     left,
