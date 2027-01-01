@@ -1,0 +1,6 @@
+firestore.rules
+.firebaserc
+.firebase/
+node_modules/
+.playwright-mcp/
+*.log

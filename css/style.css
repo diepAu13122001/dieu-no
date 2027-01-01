@@ -1,0 +1,26 @@
+/* Chỉ giữ những gì Bootstrap không có sẵn. */
+* {
+  font-family: "Roboto", sans-serif;
+  font-optical-sizing: auto;
+}
+
+/* Font Awesome phải giữ font riêng để hiện được icon. */
+.fa-solid,
+.fa-regular {
+  font-family: "Font Awesome 7 Free";
+}
+
+.sidebar {
+  width: 280px;
+}
+
+@media (min-width: 992px) {
+  .sidebar {
+    height: 100vh;
+  }
+}
+
+.chart-box {
+  position: relative;
+  height: 280px;
+}

@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="vi" data-bs-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Dieu's Owe</title>
+    <script src="./js/theme.js"></script>
+    <link rel="shortcut icon" href="https://cdn-icons-png.flaticon.com/512/7630/7630510.png" type="image/x-icon">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css"
+        integrity="sha512-QeR2VH+lsBE5LSAe1Q5EnTBbe7XTBubt8dG93Y7gidSgdMCr8nVqKcfKAMyN96SV8KDbZVTDXChatu5G2KQGzg=="
+        crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="./css/style.css">
+</head>
+
+<body class="d-lg-flex min-vh-100">
+
+    <!-- thanh trên cho mobile -->
+    <nav class="navbar sticky-top bg-body-tertiary border-bottom d-lg-none">
+        <div class="container-fluid justify-content-start">
+            <button class="btn btn-outline-primary me-3" type="button" data-bs-toggle="offcanvas"
+                data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Mở menu">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <span class="navbar-brand mb-0 h1">Dieu's Owe</span>
+        </div>
+    </nav>
+
+    <!-- sidebar dùng chung: offcanvas trên mobile, cột cố định trên desktop -->
+    <div class="bg-body-tertiary flex-shrink-0 align-self-start sticky-lg-top">
+        <aside class="sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar" aria-label="Menu">
+            <div class="d-flex flex-column h-100 p-3">
+                <div class="d-flex align-items-center">
+                    <img width="40" height="40" class="me-2"
+                        src="https://cdn-icons-png.flaticon.com/512/7630/7630510.png" alt="">
+                    <span class="fs-4">Dieu's Owe</span>
+                    <button type="button" class="btn-close ms-auto d-lg-none" data-bs-dismiss="offcanvas"
+                        data-bs-target="#sidebar" aria-label="Đóng"></button>
+                </div>
+                <hr>
+                <div class="nav nav-pills flex-column mb-auto" role="tablist" id="mainNav">
+                    <button class="nav-link text-start active" data-bs-toggle="pill" data-bs-target="#dashboard"
+                        type="button" role="tab" aria-controls="dashboard" aria-selected="true">
+                        <i class="fa-solid fa-house fa-fw me-1"></i> Dashboard
+                    </button>
+                    <button class="nav-link text-start" data-bs-toggle="pill" data-bs-target="#sources" type="button"
+                        role="tab" aria-controls="sources" aria-selected="false">
+                        <i class="fa-solid fa-wallet fa-fw me-1"></i> Sources
+                    </button>
+                    <button class="nav-link text-start" data-bs-toggle="pill" data-bs-target="#analytics" type="button"
+                        role="tab" aria-controls="analytics" aria-selected="false">
+                        <i class="fa-solid fa-chart-line fa-fw me-1"></i> Analytics
+                    </button>
+                </div>
+                <hr>
+                <div class="form-check form-switch px-3 ms-4 mb-3">
+                    <input class="form-check-input" type="checkbox" role="switch" id="themeSwitch">
+                    <label class="form-check-label" for="themeSwitch">
+                        <i class="fa-solid fa-moon me-1"></i> Chế độ tối
+                    </label>
+                </div>
+                <div id="account" class="d-none">
+                    <p class="small text-body-secondary text-truncate mb-2" id="accountEmail"></p>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="shareButton"
+                            data-action="open-share">
+                            <i class="fa-solid fa-user-plus"></i> Chia sẻ
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="sign-out">
+                            <i class="fa-solid fa-right-from-bracket"></i> Đăng xuất
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- main -->
+    <main class="flex-grow-1 overflow-x-hidden p-3 p-md-4 pb-5">
+
+        <!-- đăng nhập -->
+        <section id="loginView" class="d-none">
+            <div class="card mx-auto mt-5 text-center col-md-8 col-xl-5">
+                <div class="card-body p-4">
+                    <h1 class="h4">Theo dõi trả nợ của Diệu</h1>
+                    <p class="text-body-secondary" id="loginMessage">Đăng nhập Google để xem và cập nhật.</p>
+                    <button type="button" class="btn btn-primary" data-action="sign-in">
+                        <i class="fa-solid fa-right-to-bracket"></i> Đăng nhập bằng Google
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- nội dung, các trang chuyển bằng tab của Bootstrap -->
+        <div class="tab-content container-xl px-0 mb-5" id="appView">
+            <section class="tab-pane fade show active" id="dashboard" role="tabpanel" aria-label="Dashboard" tabindex="0">
+            </section>
+            <section class="tab-pane fade" id="sources" role="tabpanel" aria-label="Sources" tabindex="0"></section>
+            <section class="tab-pane fade" id="analytics" role="tabpanel" aria-label="Analytics" tabindex="0">
+                <h1 class="h3 mb-3">Analytics</h1>
+                <div id="analyticsStats"></div>
+                <div class="row g-3 mb-3">
+                    <div class="col-xl-7">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h2 class="h6">Đã trả và mượn thêm trong 12 tháng</h2>
+                                <div class="chart-box"><canvas id="monthlyChart" role="img"
+                                        aria-label="Biểu đồ cột số tiền đã trả và mượn theo tháng"></canvas></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-xl-5">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h2 class="h6">Mượn ở đâu nhiều nhất</h2>
+                                <div class="chart-box"><canvas id="sourceChart" role="img"
+                                        aria-label="Biểu đồ tròn số tiền đã mượn theo nguồn"></canvas></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+                            <h2 class="h6 mb-0 me-auto">Lịch sử dòng tiền</h2>
+                            <select class="form-select form-select-sm w-auto" id="filterType" aria-label="Lọc theo loại">
+                                <option value="">Mượn và trả</option>
+                                <option value="borrow">Chỉ mượn</option>
+                                <option value="repay">Chỉ trả</option>
+                            </select>
+                            <select class="form-select form-select-sm w-auto" id="filterSource"
+                                aria-label="Lọc theo nguồn"></select>
+                            <div class="btn-group btn-group-sm">
+                                <button type="button" class="btn btn-outline-primary" data-action="export-excel">
+                                    <i class="fa-solid fa-file-excel"></i> Excel
+                                </button>
+                                <button type="button" class="btn btn-outline-primary" data-action="export-pdf">
+                                    <i class="fa-solid fa-file-pdf"></i> PDF
+                                </button>
+                            </div>
+                        </div>
+                        <div class="table-responsive" id="historyTable"></div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- nút thêm -->
+        <button type="button" class="btn btn-primary btn-lg shadow position-fixed bottom-0 end-0 m-3 d-none"
+            id="addButton" data-action="open-add">
+            <i class="fa-solid fa-plus"></i> Add
+        </button>
+    </main>
+
+    <!-- form mượn / trả -->
+    <div class="modal fade" id="addForm" tabindex="-1" aria-label="Thêm giao dịch" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-sm-down">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <ul class="nav nav-pills nav-fill w-100" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="borrowTab" data-bs-toggle="pill"
+                                data-bs-target="#borrowPane" type="button" role="tab" aria-controls="borrowPane"
+                                aria-selected="true">Nợ mới</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="repayTab" data-bs-toggle="pill" data-bs-target="#repayPane"
+                                type="button" role="tab" aria-controls="repayPane" aria-selected="false">Trả nợ</button>
+                        </li>
+                    </ul>
+                    <button type="button" class="btn-close ms-3" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="tab-content">
+
+                        <!-- FORM NỢ MỚI -->
+                        <div class="tab-pane fade show active" id="borrowPane" role="tabpanel"
+                            aria-labelledby="borrowTab" tabindex="0">
+                            <form id="borrowForm" novalidate>
+                                <div class="row g-3">
+                                    <div class="col-sm-6">
+                                        <label class="form-label" for="borrowAmount">Số tiền mượn</label>
+                                        <div class="input-group has-validation">
+                                            <input type="text" inputmode="numeric" class="form-control"
+                                                id="borrowAmount" name="amount" data-money required autocomplete="off">
+                                            <span class="input-group-text">₫</span>
+                                            <div class="invalid-feedback">Nhập số tiền lớn hơn 0.</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label class="form-label" for="borrowDate">Ngày mượn</label>
+                                        <input type="date" class="form-control" id="borrowDate" name="date" required>
+                                        <div class="invalid-feedback">Chọn ngày không sau hôm nay.</div>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label" for="borrowSource">Nguồn tiền</label>
+                                        <div class="input-group has-validation">
+                                            <select class="form-select" id="borrowSource" name="sourceId"
+                                                required></select>
+                                            <button type="button" class="btn btn-outline-primary"
+                                                data-action="new-source-from-borrow">
+                                                <i class="fa-solid fa-plus"></i> Nguồn mới
+                                            </button>
+                                            <div class="invalid-feedback">Chọn nguồn tiền.</div>
+                                        </div>
+                                        <div class="form-text">Khoản trả góp mới được nhập bằng nút Nguồn mới.</div>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label" for="borrowNote">Ghi chú</label>
+                                        <textarea class="form-control" id="borrowNote" name="note" rows="2"
+                                            maxlength="500"></textarea>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100 mt-3">Lưu khoản mượn</button>
+                            </form>
+                        </div>
+
+                        <!-- FORM TRẢ NỢ -->
+                        <div class="tab-pane fade" id="repayPane" role="tabpanel" aria-labelledby="repayTab"
+                            tabindex="0">
+                            <form id="repayForm" novalidate>
+                                <div class="row g-3">
+                                    <div class="col-sm-6">
+                                        <label class="form-label" for="repayAmount">Tổng tiền trả</label>
+                                        <div class="input-group has-validation">
+                                            <input type="text" inputmode="numeric" class="form-control"
+                                                id="repayAmount" name="amount" data-money required autocomplete="off">
+                                            <span class="input-group-text">₫</span>
+                                            <div class="invalid-feedback">Nhập số tiền lớn hơn 0.</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label class="form-label" for="repayDate">Ngày trả</label>
+                                        <input type="date" class="form-control" id="repayDate" name="date" required>
+                                        <div class="invalid-feedback">Chọn ngày không sau hôm nay.</div>
+                                    </div>
+                                    <div class="col-12">
+                                        <div class="d-flex align-items-center mb-2">
+                                            <span class="me-auto">Trừ vào các khoản</span>
+                                            <button type="button" class="btn btn-sm btn-outline-primary"
+                                                data-action="use-selected-total"></button>
+                                        </div>
+                                        <div class="list-group" id="repayItems"></div>
+                                        <div id="repaySummary" class="mt-2" role="status"></div>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label" for="repayNote">Ghi chú</label>
+                                        <textarea class="form-control" id="repayNote" name="note" rows="2"
+                                            maxlength="500"></textarea>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100 mt-3">Lưu khoản trả</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- form nguồn tiền -->
+    <div class="modal fade" id="sourceModal" tabindex="-1" aria-labelledby="sourceTitle" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-sm-down">
+            <form class="modal-content" id="sourceForm" novalidate>
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="sourceTitle"></h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="btn-group w-100 mb-3" role="group" aria-label="Loại nguồn tiền">
+                        <input type="radio" class="btn-check" name="type" id="typeRevolving" value="revolving" checked>
+                        <label class="btn btn-outline-primary" for="typeRevolving">Thẻ / ví không kỳ hạn</label>
+                        <input type="radio" class="btn-check" name="type" id="typeInstallment" value="installment">
+                        <label class="btn btn-outline-primary" for="typeInstallment">Trả góp theo kỳ</label>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="sourceName">Tên nguồn</label>
+                        <input type="text" class="form-control" id="sourceName" name="name" maxlength="80" required>
+                        <div class="invalid-feedback">Nhập tên nguồn.</div>
+                    </div>
+
+                    <fieldset class="row g-3 mb-3" id="revolvingFields">
+                        <div class="col-sm-6">
+                            <label class="form-label" for="rate">Lãi suất</label>
+                            <div class="input-group has-validation">
+                                <input type="number" class="form-control" id="rate" name="rate" min="0" max="1000"
+                                    step="any" inputmode="decimal" required>
+                                <span class="input-group-text">%</span>
+                                <select class="form-select" name="rateUnit" aria-label="Lãi theo năm hoặc tháng">
+                                    <option value="year">mỗi năm</option>
+                                    <option value="month">mỗi tháng</option>
+                                </select>
+                                <div class="invalid-feedback">Nhập lãi suất từ 0 trở lên.</div>
+                            </div>
+                            <div class="form-text">Được chia thành lãi ngày theo 365 ngày.</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label" for="minPrincipalPct">Gốc tối thiểu mỗi kỳ</label>
+                            <div class="input-group has-validation">
+                                <input type="number" class="form-control" id="minPrincipalPct" name="minPrincipalPct"
+                                    min="0" max="100" step="any" inputmode="decimal" value="0" required>
+                                <span class="input-group-text">% dư nợ gốc</span>
+                                <div class="invalid-feedback">Nhập từ 0 đến 100.</div>
+                            </div>
+                            <div class="form-text">Để 0 nếu chỉ cần đóng lãi.</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label" for="statementDay">Ngày chốt sao kê hằng tháng</label>
+                            <input type="number" class="form-control" id="statementDay" name="statementDay" min="1"
+                                max="31" step="1" inputmode="numeric" required>
+                            <div class="invalid-feedback">Nhập ngày từ 1 đến 31.</div>
+                            <div class="form-text">Tháng ngắn hơn sẽ lấy ngày cuối tháng.</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label" for="dueDays">Hạn trả sau sao kê</label>
+                            <div class="input-group has-validation">
+                                <input type="number" class="form-control" id="dueDays" name="dueDays" min="0" max="28"
+                                    step="1" inputmode="numeric" value="15" required>
+                                <span class="input-group-text">ngày</span>
+                                <div class="invalid-feedback">Nhập từ 0 đến 28 ngày.</div>
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="row g-3 mb-3 d-none" id="installmentFields" disabled>
+                        <div class="col-sm-6">
+                            <label class="form-label" for="principal">Số tiền mượn</label>
+                            <div class="input-group has-validation">
+                                <input type="text" inputmode="numeric" class="form-control" id="principal"
+                                    name="principal" data-money required autocomplete="off">
+                                <span class="input-group-text">₫</span>
+                                <div class="invalid-feedback">Nhập số tiền lớn hơn 0.</div>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label" for="startDate">Ngày mượn</label>
+                            <input type="date" class="form-control" id="startDate" name="startDate" required>
+                            <div class="invalid-feedback">Chọn ngày không sau hôm nay.</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label" for="periodAmount">Số tiền trả mỗi kỳ</label>
+                            <div class="input-group has-validation">
+                                <input type="text" inputmode="numeric" class="form-control" id="periodAmount"
+                                    name="periodAmount" data-money required autocomplete="off">
+                                <span class="input-group-text">₫</span>
+                                <div class="invalid-feedback">Tổng các kỳ phải bằng hoặc lớn hơn số tiền mượn.</div>
+                            </div>
+                            <div class="form-text" id="installmentHint">Gồm cả gốc và lãi.</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label" for="periods">Số kỳ (tháng)</label>
+                            <input type="number" class="form-control" id="periods" name="periods" min="1" max="600"
+                                step="1" inputmode="numeric" required>
+                            <div class="invalid-feedback">Nhập số kỳ từ 1 đến 600.</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label" for="firstDueDate">Hạn trả kỳ đầu</label>
+                            <input type="date" class="form-control" id="firstDueDate" name="firstDueDate" required>
+                            <div class="invalid-feedback">Chọn ngày từ ngày mượn trở đi.</div>
+                        </div>
+                    </fieldset>
+
+                    <label class="form-label" for="sourceNote">Ghi chú</label>
+                    <textarea class="form-control" id="sourceNote" name="note" rows="2" maxlength="500"></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary w-100">Lưu nguồn</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- chia sẻ quyền -->
+    <div class="modal fade" id="shareModal" tabindex="-1" aria-labelledby="shareTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form class="modal-content" id="shareForm">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="shareTitle">Người được xem và sửa</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label" for="memberEmail">Thêm email Google</label>
+                    <div class="input-group mb-3">
+                        <input type="email" class="form-control" id="memberEmail" required autocomplete="off">
+                        <button type="submit" class="btn btn-primary">Thêm</button>
+                    </div>
+                    <ul class="list-group" id="memberList"></ul>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- xác nhận xóa -->
+    <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content">
+                <div class="modal-body">
+                    <h2 class="h5" id="confirmTitle">Xác nhận xóa</h2>
+                    <p class="mb-0 text-break" id="confirmText"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="button" class="btn btn-danger" id="confirmButton">Xóa</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- thông báo -->
+    <div class="toast-container position-fixed top-0 end-0 p-3">
+        <div class="toast" id="toast" data-bs-delay="2500" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body"></div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"
+                    aria-label="Đóng"></button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous">
+        </script>
+    <script type="module" src="./js/main.js"></script>
+</body>
+
+</html>
