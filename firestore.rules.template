@@ -36,13 +36,14 @@ service cloud.firestore {
 
     match /sources/{id} {
       function validSource(d) {
-        return isText(d.name, 80) && d.name.size() > 0 && isText(d.note, 500)
+        return isText(d.name, 80) && d.name.size() > 0 && isText(d.note, 500) && isText(d.provider, 80)
           && (
             (d.type == 'revolving'
               && d.rate is number && d.rate >= 0 && d.rate <= 1000
               && d.rateUnit in ['year', 'month']
               && d.statementDay is int && d.statementDay >= 1 && d.statementDay <= 31
-              && d.dueDays is int && d.dueDays >= 0 && d.dueDays <= 28
+              && d.dueDay is int && d.dueDay >= 1 && d.dueDay <= 31
+              && (d.endDate == '' || isDate(d.endDate))
               && d.minPrincipalPct is number && d.minPrincipalPct >= 0 && d.minPrincipalPct <= 100)
             || (d.type == 'installment'
               && isAmount(d.principal) && isAmount(d.periodAmount)
@@ -58,7 +59,8 @@ service cloud.firestore {
       function validTransaction(d) {
         return isDate(d.date) && isAmount(d.amount) && isText(d.note, 500)
           && (
-            (d.type == 'borrow' && isText(d.sourceId, 200))
+            (d.type == 'borrow' && isText(d.sourceId, 200)
+              && d.fee is int && d.fee >= 0 && d.fee < d.amount)
             || (d.type == 'repay' && d.allocations is list
               && d.allocations.size() > 0 && d.allocations.size() <= 100)
           );

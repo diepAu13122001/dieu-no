@@ -7,7 +7,7 @@ import { openSourceForm } from "../forms/source-form.js";
 import { state, store } from "../state.js";
 import { onAction } from "./actions.js";
 import { $, confirmDelete, emptyState, runSaving } from "./feedback.js";
-import { dateText, html, money } from "./format.js";
+import { dateText, html, money, sourceTitle } from "./format.js";
 
 export const byNewest = (a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0);
 
@@ -20,7 +20,8 @@ export const editButtons = (tx) =>
       aria-label="Xóa"><i class="fa-solid fa-trash"></i></button>`}
   </div>`;
 
-const nameOf = (id) => state.source(id)?.name || "(nguồn đã xóa)";
+const nameOf = (id) => (state.source(id) ? sourceTitle(state.source(id)) : "(nguồn đã xóa)");
+export const noteOf = (tx) => [tx.fee > 0 && `Gồm phí ${money(tx.fee)}`, tx.note].filter(Boolean).join(". ");
 const sourceIdsOf = (tx) => (tx.type === "borrow" ? [tx.sourceId] : tx.allocations.map((a) => a.sourceId));
 
 // Dùng chung cho bảng trên trang và file xuất, nên file luôn khớp với bộ lọc đang chọn.
@@ -38,7 +39,7 @@ export const historyRows = () => {
         type: tx.type === "borrow" ? "Mượn" : "Trả",
         source: sourceId ? nameOf(sourceId) : sourceIdsOf(tx).map(nameOf).join(", "),
         amount: part ? part.amount : tx.amount,
-        note: tx.note || "",
+        note: noteOf(tx),
       };
     });
 };
@@ -47,7 +48,7 @@ const renderFilter = () => {
   const select = $("#filterSource");
   const current = select.value;
   select.innerHTML = html`<option value="">Mọi nguồn</option>
-    ${state.sources.map((s) => html`<option value="${s.id}">${s.name}</option>`)}`;
+    ${state.sources.map((s) => html`<option value="${s.id}">${sourceTitle(s)}</option>`)}`;
   select.value = state.source(current) ? current : "";
 };
 
@@ -61,7 +62,7 @@ const renderTable = () => {
           (row) => html`<tr>
             <td class="text-nowrap">${dateText(row.date)}</td>
             <td><span class="badge ${row.tx.type === "borrow" ? "text-bg-danger" : "text-bg-success"}">${row.type}</span></td>
-            <td class="text-nowrap">${row.source}</td>
+            <td>${row.source}</td>
             <td class="text-end text-nowrap">${money(row.amount)}</td>
             <td class="text-break">${row.note}</td>
             <td class="text-end">${editButtons(row.tx)}</td>

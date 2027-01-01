@@ -2,7 +2,7 @@
 import { newOverpayment } from "../core/debt.js";
 import { state } from "../state.js";
 import { toast } from "../ui/feedback.js";
-import { money } from "../ui/format.js";
+import { money, sourceTitle } from "../ui/format.js";
 
 const replaceItem = (list, id, item) => [...list.filter((old) => old.id !== id), ...(item ? [{ ...item, id: id || "new" }] : [])];
 
@@ -12,7 +12,7 @@ export const causesOverpayment = (name, id, item) => {
   const excess = newOverpayment(before, { ...before, [name]: replaceItem(before[name], id, item) }, state.today);
   if (!excess) return false;
   toast(
-    `Chưa lưu: nguồn "${excess.source.name}" sẽ bị trả thừa ${money(excess.amount)}. Hãy kiểm tra các khoản trả của nguồn này trước.`,
+    `Chưa lưu: nguồn "${sourceTitle(excess.source)}" sẽ bị trả thừa ${money(excess.amount)}. Hãy kiểm tra các khoản trả của nguồn này trước.`,
     "danger",
   );
   return true;

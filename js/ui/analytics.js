@@ -46,7 +46,13 @@ const renderStats = (states) => {
 
 const pieData = (states) => {
   const ranked = states
-    .map((s, index) => ({ name: s.source.name, value: s.borrowed, index }))
+    .reduce((groups, { source, borrowed }) => {
+      const name = source.provider || source.name;
+      const group = groups.find((g) => g.name === name);
+      if (group) group.value += borrowed;
+      else groups.push({ name, value: borrowed, index: groups.length });
+      return groups;
+    }, [])
     .filter((s) => s.value > 0);
   if (ranked.length <= MAX_SLICES + 1) return ranked;
   const top = [...ranked].sort((a, b) => b.value - a.value).slice(0, MAX_SLICES);

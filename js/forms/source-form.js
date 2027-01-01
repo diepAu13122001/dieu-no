@@ -1,7 +1,7 @@
 // Form thêm hoặc sửa nguồn tiền: thẻ/ví không kỳ hạn, hoặc khoản trả góp theo kỳ.
 import { state, store } from "../state.js";
 import { $, runSaving } from "../ui/feedback.js";
-import { money, parseMoney } from "../ui/format.js";
+import { html, money, parseMoney } from "../ui/format.js";
 import { fill, hideModal, isValid, resetForm, showModal } from "./form-tools.js";
 import { causesOverpayment } from "./guard.js";
 
@@ -40,6 +40,8 @@ export const openSourceForm = ({ source = null, onSaved = null } = {}) => {
   );
   fields.type.forEach((radio) => (radio.disabled = Boolean(used)));
   fields.startDate.max = state.today;
+  const providers = [...new Set(state.sources.map((s) => s.provider).filter(Boolean))];
+  $("#providerList").innerHTML = html`${providers.map((name) => html`<option value="${name}"></option>`)}`;
   fill(form, source || { startDate: state.today });
   if (source) fields.type.value = source.type;
   showTypeFields();
@@ -51,6 +53,7 @@ const readForm = () => {
   const common = {
     type: fields.type.value,
     name: fields.name.value.trim(),
+    provider: fields.provider.value.trim(),
     note: fields.note.value.trim(),
     createdAt: editing?.createdAt || Date.now(),
   };
@@ -69,7 +72,8 @@ const readForm = () => {
     rate: Number(fields.rate.value),
     rateUnit: fields.rateUnit.value,
     statementDay: Number(fields.statementDay.value),
-    dueDays: Number(fields.dueDays.value),
+    dueDay: Number(fields.dueDay.value),
+    endDate: fields.endDate.value,
     minPrincipalPct: Number(fields.minPrincipalPct.value),
   };
 };

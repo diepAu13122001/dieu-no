@@ -73,7 +73,18 @@ const installmentState = (source, transactions, asOf) => {
   return { owed, principal, interest: owed - principal, paid, overpaid, splits, charges };
 };
 
-// Không kỳ hạn: lãi đơn theo ngày trên dư nợ gốc; tiền trả trừ lãi trước, gốc sau.
+// Hạn trả là một ngày cố định sau ngày sao kê, luôn trước lần sao kê kế tiếp.
+const dueDateOf = (source, statementDate) => {
+  const { statementDay, dueDay, endDate } = source;
+  if (dueDay === statementDay) return statementDate;
+  const month = monthOf(statementDate);
+  const nextStatement = dayInMonth(addMonthsToMonth(month, 1), statementDay);
+  const due = dayInMonth(dueDay > statementDay ? month : addMonthsToMonth(month, 1), dueDay);
+  return [due, addDays(nextStatement, -1), endDate || due].sort()[0];
+};
+
+// Không kỳ hạn: lãi tính theo ngày trên dư nợ gốc; tiền trả trừ lãi trước, gốc sau.
+// Lãi đã chốt mà quá hạn chưa trả thì nhập vào gốc và bị tính lãi tiếp.
 class RevolvingLedger {
   principal = 0;
   interest = 0;
@@ -81,6 +92,7 @@ class RevolvingLedger {
   overpaid = 0; // tổng tiền trả vượt quá số nợ tại thời điểm trả
   prepaid = 0; // gốc trả trước trong kỳ, được tính vào gốc tối thiểu của kỳ đó
   billedInterest = 0;
+  capitalized = 0; // tổng lãi đã nhập gốc
   charges = [];
   splits = {};
   date = null;
@@ -117,21 +129,31 @@ class RevolvingLedger {
     if (id) this.splits[id] = { interest: toInterest, principal: toPrincipal };
   }
 
-  closeStatement(date, projected = false) {
+  capitalizeUnpaid(date) {
+    this.accrueTo(date);
+    const amount = this.billedInterest;
+    this.interest = Math.max(0, this.interest - amount);
+    this.principal += amount;
+    this.capitalized += amount;
+    this.billedInterest = 0;
+  }
+
+  closeStatement(date, { projected = false, full = false } = {}) {
     this.accrueTo(date);
     const interest = Math.round(this.interest);
     const outstanding = sum(this.charges, (c) => c.remaining);
     const unpaidPrincipal = outstanding - Math.min(outstanding, this.billedInterest);
     const base = Math.max(0, this.principal + this.prepaid - unpaidPrincipal);
     const minPrincipal = Math.max(0, Math.round(base * this.minPrincipal) - this.prepaid);
-    const bill = Math.min(interest + unpaidPrincipal + minPrincipal, interest + this.principal);
+    const everything = interest + this.principal;
+    const bill = full ? everything : Math.min(interest + unpaidPrincipal + minPrincipal, everything);
     const amount = Math.max(0, bill - outstanding);
     if (amount > 0) {
       this.charges.push({
         sourceId: this.source.id,
         statementDate: date,
-        dueDate: addDays(date, this.source.dueDays || 0),
-        label: minPrincipal > 0 ? "Lãi + gốc tối thiểu" : "Tiền lãi",
+        dueDate: full ? date : dueDateOf(this.source, date),
+        label: full ? "Tất toán" : minPrincipal > 0 ? "Lãi + gốc tối thiểu" : "Tiền lãi",
         amount,
         remaining: amount,
         projected,
@@ -155,18 +177,25 @@ const revolvingState = (source, transactions, asOf) => {
   const firstDate = [...borrows, ...repayments].map((e) => e.date).sort()[0];
   if (!firstDate) return EMPTY;
 
+  // Từ ngày tất toán trở đi không còn sao kê, toàn bộ dư nợ đến hạn.
+  const endDate = source.endDate || "9999-12-31";
   const statements = [];
+  const addStatement = (date, full) => {
+    const late = addDays(full ? date : dueDateOf(source, date), 1);
+    statements.push({ date, order: 1, run: (l) => l.closeStatement(date, { full }) });
+    if (late <= asOf) statements.push({ date: late, order: -1, run: (l) => l.capitalizeUnpaid(late) });
+  };
   let month = monthOf(firstDate);
   let nextStatement;
   for (;;) {
     nextStatement = dayInMonth(month, source.statementDay);
-    if (nextStatement > asOf) break;
-    const date = nextStatement;
-    if (date >= firstDate) statements.push({ date, order: 1, run: (l) => l.closeStatement(date) });
+    if (nextStatement > asOf || nextStatement >= endDate) break;
+    if (nextStatement >= firstDate) addStatement(nextStatement, false);
     month = addMonthsToMonth(month, 1);
   }
+  if (endDate <= asOf) addStatement(endDate, true);
 
-  // Cùng một ngày: mượn -> chốt sao kê -> trả, để tiền trả hôm đó tính cho sao kê vừa chốt.
+  // Cùng một ngày: nhập lãi quá hạn -> mượn -> chốt sao kê -> trả, để tiền trả hôm đó tính cho sao kê vừa chốt.
   [...borrows, ...statements, ...repayments.map((r) => ({ date: r.date, order: 2, run: (l) => l.repay(r) }))]
     .sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order)
     .forEach((event) => event.run(ledger));
@@ -180,14 +209,24 @@ const revolvingState = (source, transactions, asOf) => {
     overpaid: ledger.overpaid,
     splits: ledger.splits,
     charges: ledger.charges.map((c) => ({ ...c })),
-    nextStatement,
+    capitalized: ledger.capitalized,
+    nextStatement: nextStatement < endDate ? nextStatement : null,
   };
+  if (endDate <= asOf) return state;
 
   // Sao kê kế tiếp là số dự kiến, giả định các khoản đã chốt được trả hôm nay.
   const open = sum(ledger.charges, (c) => c.remaining);
   if (open > 0) ledger.repay({ date: asOf, amount: open });
-  ledger.closeStatement(nextStatement, true);
-  state.charges.push(...ledger.charges.filter((c) => c.projected));
+  const last = nextStatement >= endDate;
+  ledger.closeStatement(last ? endDate : nextStatement, { projected: true, full: last });
+  const projected = ledger.charges.filter((c) => c.projected);
+  if (source.endDate && !last) {
+    const rest = ledger.owed - sum(projected, (c) => c.amount);
+    if (rest > 0) {
+      projected.push({ sourceId: source.id, dueDate: endDate, label: "Tất toán", amount: rest, remaining: rest, projected: true });
+    }
+  }
+  state.charges.push(...projected);
   return state;
 };
 

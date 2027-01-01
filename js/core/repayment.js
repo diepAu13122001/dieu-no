@@ -128,3 +128,21 @@ export const allocate = (items, selected, amount, original = []) => {
     allocations: [...bySource].map(([sourceId, value]) => ({ sourceId, amount: value })),
   };
 };
+
+// Các khoản trả góp cùng đơn vị, cùng hạn được gom thành một dòng như hóa đơn thật.
+// Nếu chỉ một phần được tích thì tách ra để thấy rõ khoản nào được chọn.
+export const groupRows = (items, selected) => {
+  const groups = new Map();
+  for (const item of items) {
+    const { source } = item;
+    const shared = source.provider && isInstallment(source) && !isExtra(item);
+    const key = shared ? `${source.provider}|${item.dueDate}` : item.id;
+    groups.set(key, [...(groups.get(key) || []), item]);
+  }
+  return [...groups.values()].flatMap((group) => {
+    const count = group.filter((item) => selected.has(item.id)).length;
+    return count === 0 || count === group.length ? [group] : group.map((item) => [item]);
+  });
+};
+export const toggleItems = (items, selected, ids, checked) =>
+  ids.reduce((current, id) => toggleItem(items, current, id, checked), selected);

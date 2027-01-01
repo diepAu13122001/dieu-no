@@ -3,7 +3,7 @@ import { isInstallment } from "../core/debt.js";
 import { state, store } from "../state.js";
 import { onAction } from "../ui/actions.js";
 import { $, runSaving } from "../ui/feedback.js";
-import { html, parseMoney } from "../ui/format.js";
+import { html, parseMoney, sourceTitle } from "../ui/format.js";
 import { fill, hideModal, isValid, resetForm, showModal, switchModal } from "./form-tools.js";
 import { causesOverpayment } from "./guard.js";
 import { openSourceForm } from "./source-form.js";
@@ -14,7 +14,7 @@ let editing = null;
 const renderSourceOptions = (selectedId = "") => {
   const select = form.elements.sourceId;
   select.innerHTML = html`<option value="">Chọn nguồn</option>
-    ${state.sources.filter((s) => !isInstallment(s)).map((s) => html`<option value="${s.id}">${s.name}</option>`)}`;
+    ${state.sources.filter((s) => !isInstallment(s)).map((s) => html`<option value="${s.id}">${sourceTitle(s)}</option>`)}`;
   select.value = selectedId;
 };
 
@@ -23,7 +23,7 @@ const prepareBorrowForm = (tx = null) => {
   resetForm(form);
   form.elements.date.max = state.today;
   renderSourceOptions(tx?.sourceId);
-  fill(form, { date: tx?.date || state.today, amount: tx?.amount, note: tx?.note });
+  fill(form, { date: tx?.date || state.today, amount: tx && tx.amount - (tx.fee || 0), fee: tx?.fee, note: tx?.note });
 };
 
 export const openBorrowForm = ({ tx } = {}) => {
@@ -48,11 +48,13 @@ form.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!isValid(form)) return;
   const values = Object.fromEntries(new FormData(form));
+  const fee = parseMoney(values.fee);
   const data = {
     type: "borrow",
     sourceId: values.sourceId,
     date: values.date,
-    amount: parseMoney(values.amount),
+    amount: parseMoney(values.amount) + fee,
+    fee,
     note: values.note.trim(),
     createdAt: editing?.createdAt || Date.now(),
   };

@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { addMonths, dayInMonth } from "../js/core/dates.js";
 import { allStates, newOverpayment, sourceState } from "../js/core/debt.js";
-import { allocate, dueThisMonth, pressingCharges, repayItems, selectionFor, toggleItem } from "../js/core/repayment.js";
+import { allocate, dueThisMonth, groupRows, pressingCharges, repayItems, selectionFor, toggleItem } from "../js/core/repayment.js";
 import { averageRepayment, forecast } from "../js/core/statistics.js";
 
-const card = (over = {}) => ({ id: "c", type: "revolving", name: "Thẻ", rate: 36.5, rateUnit: "year", statementDay: 20, dueDays: 15, minPrincipalPct: 0, ...over });
+const card = (over = {}) => ({ id: "c", type: "revolving", name: "Thẻ", rate: 36.5, rateUnit: "year", statementDay: 20, dueDay: 4, minPrincipalPct: 0, ...over });
 const loan = (over = {}) => ({ id: "l", type: "installment", name: "Góp", principal: 10000000, periodAmount: 1000000, periods: 12, startDate: "2026-10-01", firstDueDate: "2026-11-10", ...over });
 const borrow = (date, amount, sourceId = "c") => ({ id: `b${date}`, type: "borrow", date, amount, sourceId });
 const repay = (date, amount, sourceId = "c") => ({ id: `r${date}`, type: "repay", date, amount, allocations: [{ sourceId, amount }] });
@@ -51,7 +51,7 @@ test("gốc tối thiểu: trả đủ trong ngày sao kê thì hết khoản đ
 
 test("khoản quá hạn được giữ riêng với kỳ mới", () => {
   const s = sourceState(card(), [borrow("2026-11-10", 10000000)], "2026-12-25");
-  assert.deepEqual(s.charges.filter((c) => !c.projected).map((c) => [c.dueDate, c.amount]), [["2026-12-05", 100000], ["2027-01-04", 300000]]);
+  assert.deepEqual(s.charges.filter((c) => !c.projected).map((c) => [c.dueDate, c.amount]), [["2026-12-04", 100000], ["2027-01-04", 301500]]);
 });
 
 test("trả góp: trừ kỳ cũ nhất trước", () => {
@@ -120,4 +120,39 @@ test("sửa khoản trả giữ cách chia cũ giữa các nguồn", () => {
   const split = (amount) => Object.fromEntries(allocate(items, new Set(["x", "y"]), amount, original).allocations.map((a) => [a.sourceId, a.amount]));
   assert.deepEqual(split(5000000), { y: 2000000, x: 3000000 });
   assert.deepEqual(split(5500000), { y: 2500000, x: 3000000 });
+});
+
+test("hạn trả là ngày cố định, trước hoặc sau ngày sao kê", () => {
+  const due = (statementDay, dueDay) =>
+    sourceState(card({ statementDay, dueDay }), [borrow("2026-11-01", 1000000)], "2026-11-29").charges[0].dueDate;
+  assert.equal(due(25, 19), "2026-12-19");
+  assert.equal(due(4, 19), "2026-11-19");
+  assert.equal(due(10, 10), "2026-11-10");
+});
+
+test("lãi quá hạn nhập vào gốc và sinh lãi tiếp", () => {
+  // Mượn 10/11, sao kê 20/11: lãi 100.000, hạn 04/12. Từ 05/12 gốc là 10.100.000 (10.100 mỗi ngày).
+  const txs = [borrow("2026-11-10", 10000000)];
+  const before = sourceState(card(), txs, "2026-12-04");
+  assert.deepEqual([before.principal, before.interest], [10000000, 240000]);
+  const after = sourceState(card(), txs, "2026-12-15");
+  assert.deepEqual([after.principal, after.capitalized, after.interest], [10100000, 100000, 251000]);
+  const paid = sourceState(card(), [...txs, repay("2026-12-04", 100000)], "2026-12-15");
+  assert.deepEqual([paid.principal, paid.capitalized], [10000000, 0]);
+});
+
+test("ngày tất toán: toàn bộ dư nợ đến hạn", () => {
+  const source = card({ rate: 0, endDate: "2027-01-10" });
+  const txs = [borrow("2026-12-25", 5000000)];
+  const ahead = sourceState(source, txs, "2027-01-01").charges;
+  assert.deepEqual(ahead.map((c) => [c.label, c.dueDate, c.remaining]), [["Tất toán", "2027-01-10", 5000000]]);
+  const late = sourceState(source, txs, "2027-02-01");
+  assert.deepEqual(late.charges.map((c) => [c.dueDate, c.remaining, c.projected]), [["2027-01-10", 5000000, false]]);
+});
+
+test("gom các khoản trả góp cùng đơn vị và cùng hạn", () => {
+  const sources = [loan({ id: "a", provider: "S" }), loan({ id: "b", provider: "S" }), loan({ id: "c2", provider: "T" })];
+  const items = repayItems(sources, [], "2026-11-01", "2026-11-01").filter((i) => !i.id.endsWith("extra"));
+  assert.deepEqual(groupRows(items, new Set()).map((g) => g.length), [2, 1]);
+  assert.deepEqual(groupRows(items, new Set([items[0].id])).map((g) => g.length), [1, 1, 1]);
 });

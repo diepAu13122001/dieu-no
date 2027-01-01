@@ -63,6 +63,11 @@ export const forecast = (states, sources, transactions, today) => {
     open.forEach((o) => pay(o, "interest"));
     open.forEach((o) => pay(o, "principal"));
     fixed.forEach((f) => pay(f, "left"));
+    // Lãi không trả hết được nhập vào gốc của tháng sau.
+    open.forEach((o) => {
+      o.principal += o.interest;
+      o.interest = 0;
+    });
     if (remaining() < 1) {
       return { ...result, months: month, endMonth: addMonthsToMonth(monthOf(today), month) };
     }

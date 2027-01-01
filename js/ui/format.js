@@ -7,6 +7,8 @@ export const shortMoney = (value) => shortFormat.format(value);
 export const dateText = (iso) => iso.split("-").reverse().join("/");
 export const monthText = (month) => month.split("-").reverse().join("/");
 
+export const sourceTitle = ({ provider, name }) => (provider ? `${provider} · ${name}` : name);
+
 class SafeHtml extends String {}
 const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const toHtml = (value) => {

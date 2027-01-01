@@ -4,3 +4,7 @@ firestore.rules
 node_modules/
 .playwright-mcp/
 *.log
+*.txt
+*.xlsx
+*.csv
+*.pdf

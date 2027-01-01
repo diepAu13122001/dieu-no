@@ -1,11 +1,11 @@
 // Form trả nợ: tự chia tiền vào các khoản cấp thiết nhất, người dùng có thể tích hoặc bỏ tích.
 import { isIsoDate } from "../core/dates.js";
 import { sum } from "../core/debt.js";
-import { allocate, extendSelection, isExtra, repayItems, selectionFor, toggleItem } from "../core/repayment.js";
+import { allocate, extendSelection, groupRows, isExtra, repayItems, selectionFor, toggleItems } from "../core/repayment.js";
 import { state, store } from "../state.js";
 import { onAction } from "../ui/actions.js";
 import { $, runSaving } from "../ui/feedback.js";
-import { dateText, html, money, moneyInputText, parseMoney } from "../ui/format.js";
+import { dateText, html, money, moneyInputText, parseMoney, sourceTitle } from "../ui/format.js";
 import { fill, hideModal, isValid, resetForm, showModal } from "./form-tools.js";
 import { causesOverpayment } from "./guard.js";
 
@@ -27,19 +27,23 @@ const plan = () => {
 };
 const selectedTotal = () => sum(items.filter((i) => selected.has(i.id)), (i) => i.amount);
 
-const itemRow = (item, used) =>
-  html`<label class="list-group-item list-group-item-action d-flex gap-3 align-items-center">
-    <input class="form-check-input flex-shrink-0 m-0" type="checkbox" data-item="${item.id}"
+const itemRow = (group, byItem) => {
+  const [item] = group;
+  const used = sum(group, (i) => byItem.get(i.id) || 0);
+  const bill = group.length > 1;
+  return html`<label class="list-group-item list-group-item-action d-flex gap-3 align-items-center">
+    <input class="form-check-input flex-shrink-0 m-0" type="checkbox" data-item="${group.map((i) => i.id).join(" ")}"
       ${selected.has(item.id) && "checked"}>
     <span class="flex-grow-1 text-break">
-      <span class="fw-semibold d-block">${item.source.name}</span>
-      <small class="text-body-secondary">${item.label}${!isExtra(item) && `, hạn ${dateText(item.dueDate)}`}</small>
+      <span class="fw-semibold d-block">${bill ? item.source.provider : sourceTitle(item.source)}</span>
+      <small class="text-body-secondary">${bill ? `${group.length} khoản trả góp` : item.label}${!isExtra(item) && `, hạn ${dateText(item.dueDate)}`}</small>
     </span>
     <span class="text-end flex-shrink-0">
-      <span class="d-block">${money(item.amount)}</span>
+      <span class="d-block">${money(sum(group, (i) => i.amount))}</span>
       ${used > 0 && html`<small class="text-success">Trả ${money(used)}</small>`}
     </span>
   </label>`;
+};
 
 const summary = (left) => {
   if (!items.length && !isUnchanged()) return html`<div class="alert alert-success mb-0">Không còn khoản nợ nào tại ngày này.</div>`;
@@ -52,7 +56,7 @@ const summary = (left) => {
 
 const render = () => {
   const result = plan();
-  $("#repayItems").innerHTML = html`${items.map((item) => itemRow(item, result.byItem.get(item.id)))}`;
+  $("#repayItems").innerHTML = html`${groupRows(items, selected).map((group) => itemRow(group, result.byItem))}`;
   $("#repaySummary").innerHTML = summary(result.left);
   const total = selectedTotal();
   totalButton.textContent = `Điền tổng đã tích: ${money(total)}`;
@@ -113,9 +117,9 @@ form.elements.date.addEventListener("change", () => {
 $("#repayItems").addEventListener("change", ({ target }) => {
   manual = true;
   ticked = true;
-  selected = toggleItem(items, selected, target.dataset.item, target.checked);
+  selected = toggleItems(items, selected, target.dataset.item.split(" "), target.checked);
   render();
-  $(`[data-item="${CSS.escape(target.dataset.item)}"]`).focus();
+  $(`[data-item="${CSS.escape(target.dataset.item)}"]`)?.focus();
 });
 onAction("use-selected-total", () => {
   manual = true;
