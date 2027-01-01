@@ -16,12 +16,23 @@ const isPressing = (charge, source, today) =>
 
 const byUrgency = (a, b) => a.tier - b.tier || a.dueDate.localeCompare(b.dueDate);
 
+const toItem = (charge, source) => ({ ...charge, id: `${source.id}|${charge.dueDate}`, source, tier: tierOf(source) });
+
 export const pressingCharges = (states, today) =>
   states
     .flatMap(({ source, charges }) =>
+      charges.filter((charge) => isPressing(charge, source, today)).map((charge) => toItem(charge, source)),
+    )
+    .sort(byUrgency);
+
+// Kỳ kế tiếp chưa gấp của mỗi nguồn: nhận tiền còn dư trước khi trả thêm gốc.
+const nextCharges = (states, today) =>
+  states
+    .flatMap(({ source, charges }) =>
       charges
-        .filter((charge) => isPressing(charge, source, today))
-        .map((charge) => ({ ...charge, id: `${source.id}|${charge.dueDate}`, source, tier: tierOf(source) })),
+        .filter((charge) => !isPressing(charge, source, today))
+        .slice(0, 1)
+        .map((charge) => ({ ...toItem(charge, source), upcoming: true })),
     )
     .sort(byUrgency);
 
@@ -51,7 +62,7 @@ const maxPayable = ({ source, owed }, transactions, date, today) => {
   return low;
 };
 
-// Danh sách cho form trả nợ: các khoản đến hạn, rồi phần còn lại nếu muốn trả thêm.
+// Danh sách cho form trả nợ: các khoản gấp, kỳ kế tiếp, rồi phần còn lại nếu muốn trả thêm.
 export const repayItems = (sources, transactions, date, today) => {
   const states = allStates(sources, transactions, date);
   const room = new Map(states.map((s) => [s.source.id, maxPayable(s, transactions, date, today)]));
@@ -61,7 +72,7 @@ export const repayItems = (sources, transactions, date, today) => {
     room.set(sourceId, room.get(sourceId) - taken);
     return taken;
   };
-  const due = pressingCharges(states, date).map((c) => ({ ...c, amount: take(c.source.id, c.remaining) }));
+  const due = [...pressingCharges(states, date), ...nextCharges(states, date)].map((c) => ({ ...c, amount: take(c.source.id, c.remaining) }));
   const extra = states
     .map(({ source }) => ({
       id: `${source.id}|extra`,
@@ -77,7 +88,7 @@ export const repayItems = (sources, transactions, date, today) => {
 };
 
 export const isExtra = (item) => item.tier === TIER.extra;
-export const defaultSelection = (items) => new Set(items.filter((i) => !isExtra(i)).map((i) => i.id));
+export const defaultSelection = (items) => new Set(items.filter((i) => !isExtra(i) && !i.upcoming).map((i) => i.id));
 
 // Trong cùng một nguồn phải trả khoản cũ trước: tích khoản sau kéo theo khoản trước, bỏ khoản trước thì bỏ khoản sau.
 export const toggleItem = (items, selected, id, checked) => {

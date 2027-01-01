@@ -22,7 +22,8 @@ const amount = () => parseMoney(form.elements.amount.value);
 const isUnchanged = () =>
   Boolean(editing) && !ticked && editing.amount === amount() && editing.date === form.elements.date.value;
 const plan = () => {
-  const result = allocate(items, selected, amount(), editing?.allocations);
+  // Đã tích lại thì chia mới hoàn toàn theo các khoản đang tích.
+  const result = allocate(items, selected, amount(), ticked ? [] : editing?.allocations);
   return isUnchanged() ? { ...result, left: 0, allocations: editing.allocations } : result;
 };
 const selectedTotal = () => sum(items.filter((i) => selected.has(i.id)), (i) => i.amount);

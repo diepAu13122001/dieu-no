@@ -152,7 +152,19 @@ test("ngày tất toán: toàn bộ dư nợ đến hạn", () => {
 
 test("gom các khoản trả góp cùng đơn vị và cùng hạn", () => {
   const sources = [loan({ id: "a", provider: "S" }), loan({ id: "b", provider: "S" }), loan({ id: "c2", provider: "T" })];
-  const items = repayItems(sources, [], "2026-11-01", "2026-11-01").filter((i) => !i.id.endsWith("extra"));
+  const items = repayItems(sources, [], "2026-11-01", "2026-11-01").filter((i) => !i.upcoming && !i.id.endsWith("extra"));
   assert.deepEqual(groupRows(items, new Set()).map((g) => g.length), [2, 1]);
   assert.deepEqual(groupRows(items, new Set([items[0].id])).map((g) => g.length), [1, 1, 1]);
+});
+
+test("tiền dư trả kỳ kế tiếp của các khoản khác trước khi trả thêm gốc", () => {
+  const sources = [card({ rate: 0 }), loan({ id: "a", firstDueDate: "2027-01-07" }), loan({ id: "b", firstDueDate: "2027-01-15" })];
+  const items = repayItems(sources, [borrow("2026-12-01", 9000000)], "2026-12-21", "2026-12-21");
+  assert.equal(selectionFor(items, 0).size, 0);
+  const { allocations } = allocate(items, selectionFor(items, 2500000), 2500000);
+  assert.deepEqual(allocations, [
+    { sourceId: "a", amount: 1000000 },
+    { sourceId: "b", amount: 1000000 },
+    { sourceId: "c", amount: 500000 },
+  ]);
 });
