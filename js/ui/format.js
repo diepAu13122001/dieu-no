@@ -7,6 +7,7 @@ export const shortMoney = (value) => shortFormat.format(value);
 export const dateText = (iso) => iso.split("-").reverse().join("/");
 export const monthText = (month) => month.split("-").reverse().join("/");
 
+export const SERIES = 8; // số màu --series-* trong style.css
 export const sourceTitle = ({ provider, name }) => (provider ? `${provider} · ${name}` : name);
 
 class SafeHtml extends String {}

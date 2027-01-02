@@ -6,7 +6,7 @@ import { state, store } from "../state.js";
 import { onAction } from "./actions.js";
 import { dueBadge } from "./dashboard.js";
 import { $, confirmDelete, emptyState, runSaving, toast } from "./feedback.js";
-import { dateText, html, money, sourceTitle } from "./format.js";
+import { dateText, html, money, SERIES, sourceTitle } from "./format.js";
 import { byNewest, editButtons, noteOf } from "./history.js";
 
 const fact = (label, value) =>
@@ -65,17 +65,20 @@ const sourceItem = (item, openIds, today) => {
   const collapseId = `source-${source.id}`;
   const isOpen = openIds.has(collapseId);
   const [next] = item.charges;
+  const isDone = item.owed === 0 && item.paid > 0;
+  const doneStyle = isDone && "text-decoration-line-through opacity-50";
+  const status = next ? `${next.label}, hạn ${dateText(next.dueDate)}` : "Không có khoản cần đóng";
   return html`<div class="accordion-item" data-source="${source.id}">
     <h3 class="accordion-header">
       <button type="button" class="accordion-button ${!isOpen && "collapsed"}" data-bs-toggle="collapse"
         data-bs-target="#${collapseId}" aria-expanded="${isOpen}" aria-controls="${collapseId}">
         <span class="flex-grow-1 text-break me-2">
-          <span class="fw-semibold d-block">${source.name}</span>
-          <small class="text-body-secondary">${next ? `${next.label}, hạn ${dateText(next.dueDate)}` : "Không có khoản cần đóng"}</small>
+          <span class="fw-semibold d-block ${doneStyle}">${source.name}</span>
+          <small class="text-body-secondary">${isDone ? "Đã trả xong" : status}</small>
         </span>
         <span class="text-end text-nowrap me-2">
-          <span class="fw-semibold d-block">${money(item.owed)}</span>
-          <small class="text-body-secondary">${next && `Đóng ${money(next.remaining)}`}</small>
+          <span class="fw-semibold d-block ${doneStyle}">${money(isDone ? item.paid : item.owed)}</span>
+          <small class="text-body-secondary">${isDone ? "Còn 0 ₫" : next && `Đóng ${money(next.remaining)}`}</small>
         </span>
       </button>
     </h3>
@@ -103,20 +106,18 @@ const sourceItem = (item, openIds, today) => {
   </div>`;
 };
 
-const providerCard = (items, openIds, today) => {
+const providerCard = (items, index, openIds, today) => {
   const { provider } = items[0].source;
   const due = dueThisMonth(pressingCharges(items, today), today);
-  return html`<div class="card">
-    <div class="card-body">
-      <div class="d-flex justify-content-between gap-2 mb-3">
-        <h2 class="h5 mb-0 text-break">${provider || items[0].source.name}</h2>
-        <div class="text-end text-nowrap">
-          <span class="h5">${money(sum(items, (i) => i.owed))}</span>
-          <small class="d-block text-body-secondary">Tháng này: ${money(due)}</small>
-        </div>
+  return html`<div class="card source-card" style="--source-color: var(--series-${index % SERIES})">
+    <div class="card-header d-flex justify-content-between align-items-center gap-2">
+      <h2 class="h5 fw-bold mb-0 text-break source-name">${provider || items[0].source.name}</h2>
+      <div class="text-end text-nowrap">
+        <span class="h5">${money(sum(items, (i) => i.owed))}</span>
+        <small class="d-block text-body-secondary">Tháng này: ${money(due)}</small>
       </div>
-      <div class="accordion">${items.map((item) => sourceItem(item, openIds, today))}</div>
     </div>
+    <div class="accordion accordion-flush">${items.map((item) => sourceItem(item, openIds, today))}</div>
   </div>`;
 };
 
@@ -141,7 +142,7 @@ export const renderSources = () => {
     </div>
     ${sources.length
       ? html`<div class="vstack gap-3">
-          ${byProvider(allStates(sources, transactions, today)).map((items) => providerCard(items, openIds, today))}
+          ${byProvider(allStates(sources, transactions, today)).map((items, index) => providerCard(items, index, openIds, today))}
         </div>`
       : emptyState("fa-wallet", "Chưa có nguồn tiền nào.", addButton)}`;
 };

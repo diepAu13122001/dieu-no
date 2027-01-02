@@ -3,15 +3,11 @@ import { allStates, sum } from "../core/debt.js";
 import { forecast, monthlyTotals } from "../core/statistics.js";
 import { state } from "../state.js";
 import { $, toast } from "./feedback.js";
-import { html, money, monthText, shortMoney } from "./format.js";
+import { html, money, monthText, SERIES, shortMoney } from "./format.js";
 import { loadScript } from "./load-script.js";
 
 const CHART_JS = "https://cdn.jsdelivr.net/npm/chart.js@4.6.4/dist/chart.umd.min.js";
 const MAX_SLICES = 7;
-const PALETTE = {
-  light: ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"],
-  dark: ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"],
-};
 const charts = {};
 
 const stat = (label, value, detail) =>
@@ -68,7 +64,7 @@ const renderCharts = async (states) => {
   await loadScript(CHART_JS);
   const styles = getComputedStyle(document.documentElement);
   const color = (name) => styles.getPropertyValue(name).trim();
-  const palette = PALETTE[document.documentElement.dataset.bsTheme] || PALETTE.light;
+  const palette = Array.from({ length: SERIES }, (_, index) => color(`--series-${index}`));
   const surface = color("--bs-body-bg");
   Chart.defaults.color = color("--bs-body-color");
   Chart.defaults.borderColor = color("--bs-border-color-translucent");

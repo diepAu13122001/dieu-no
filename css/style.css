@@ -24,3 +24,49 @@
   position: relative;
   height: 280px;
 }
+
+/* Màu riêng của từng nguồn, dùng chung cho trang Sources và biểu đồ tròn. */
+:root {
+  --series-0: #257de0;
+  --series-1: #f47230;
+  --series-2: #00b894;
+  --series-3: #f2a600;
+  --series-4: #ee7fac;
+  --series-5: #008a17;
+  --series-6: #6a4ce2;
+  --series-7: #ec4647;
+}
+
+[data-bs-theme="dark"] {
+  --series-0: #338ced;
+  --series-1: #e76624;
+  --series-2: #00a888;
+  --series-3: #d28e05;
+  --series-4: #e24d8b;
+  --series-5: #0aac23;
+  --series-6: #9887ef;
+  --series-7: #eb6263;
+}
+
+.source-card {
+  --source-tint: color-mix(in srgb, var(--source-color) 14%, var(--bs-body-bg));
+  --bs-card-cap-bg: var(--source-tint);
+  border-left: 5px solid var(--source-color);
+  overflow: hidden;
+}
+
+/* Pha với màu chữ để tên vẫn dễ đọc trên cả nền sáng và nền tối. */
+.source-name {
+  color: color-mix(in srgb, var(--source-color) 60%, var(--bs-emphasis-color));
+}
+
+.source-card .accordion {
+  --bs-accordion-active-bg: transparent;
+  --bs-accordion-active-color: var(--bs-body-color);
+  --bs-accordion-btn-focus-box-shadow: none;
+}
+
+/* Khung chọn chỉ hiện khi dùng bàn phím. */
+.source-card .accordion-button:focus-visible {
+  box-shadow: inset 0 0 0 0.2rem var(--source-color);
+}
