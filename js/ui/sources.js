@@ -129,18 +129,6 @@ const byProvider = (items) => {
   return [...groups.values()];
 };
 
-// Xếp từng thẻ vào cột đang ngắn hơn để hai cột gần bằng nhau, không hở giữa các thẻ.
-const HEADER_ROWS = 1.5; // phần đầu thẻ cao khoảng 1,5 dòng nguồn
-const toColumns = (groups) => {
-  const columns = [{ rows: 0, groups: [] }, { rows: 0, groups: [] }];
-  for (const group of groups) {
-    const shorter = columns[0].rows <= columns[1].rows ? columns[0] : columns[1];
-    shorter.groups.push(group);
-    shorter.rows += group.length + HEADER_ROWS;
-  }
-  return columns.map((column) => column.groups).filter((column) => column.length);
-};
-
 export const renderSources = () => {
   const { sources, transactions, today } = state;
   const openIds = new Set([...document.querySelectorAll("#sources .collapse.show")].map((e) => e.id));
@@ -152,12 +140,8 @@ export const renderSources = () => {
       ${sources.length > 0 && addButton}
     </div>
     ${sources.length
-      ? html`<div class="row g-3">
-          ${toColumns(byProvider(allStates(sources, transactions, today))).map(
-            (column) => html`<div class="col-xl-6 vstack gap-3">
-              ${column.map((items) => providerCard(items, openIds, today))}
-            </div>`,
-          )}
+      ? html`<div class="vstack gap-3">
+          ${byProvider(allStates(sources, transactions, today)).map((items) => providerCard(items, openIds, today))}
         </div>`
       : emptyState("fa-wallet", "Chưa có nguồn tiền nào.", addButton)}`;
 };
